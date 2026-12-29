@@ -1362,7 +1362,8 @@ function showLogin(){
       const btn=$('#loginBtn'); btn.disabled=true; btn.textContent='Einen Moment…'; $('#lgErr').textContent='';
       const {error}=await sb.auth.signInWithPassword({ email:$('#lgMail').value.trim(), password:$('#lgPw').value });
       btn.disabled=false; btn.textContent='Anmelden';
-      if(error){ $('#lgErr').textContent='Anmeldung fehlgeschlagen – E-Mail & Passwort prüfen.'; return; }
+      if(error){ console.error(error); $('#lgErr').textContent='Fehler: '+error.message; return; }
+
       $('#login').hidden=true; resolve();
     };
   });
