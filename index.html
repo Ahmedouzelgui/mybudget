@@ -303,6 +303,30 @@ body.ad-b .toast{bottom:calc(var(--safe-b) + 160px)}
 <body>
 <div class="app">
 
+<!-- ============ LOGIN (einmalig pro Handy) ============ -->
+  <style>
+    #login{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+    #login form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;text-align:center;animation:fade .5s ease}
+    #login h1{font-family:var(--serif);font-weight:500;font-size:30px;letter-spacing:-.02em;margin:12px 0 4px}
+    #login p{font-size:13.5px;color:var(--muted);margin-bottom:14px}
+    .lg-avs{display:flex;justify-content:center;gap:10px;margin-bottom:6px}
+    .lg-avs span{width:56px;height:56px;border-radius:18px;overflow:hidden;display:block;box-shadow:0 12px 26px -16px rgba(60,40,20,.5)}
+    .lg-avs svg{width:100%;height:100%;display:block}
+    #lgErr{font-size:13px;color:var(--neg);min-height:18px}
+  </style>
+  <section id="login" hidden>
+    <form id="loginForm" autocomplete="on">
+      <div class="lg-avs"><span id="lgC"></span><span id="lgA"></span></div>
+      <div class="brand">unser <em>Budget</em></div>
+      <h1>Willkommen</h1>
+      <p>Einmal anmelden – danach bleibt dieses Handy verbunden.</p>
+      <input class="field" id="lgMail" type="email" placeholder="E-Mail" autocomplete="username" required>
+      <input class="field" id="lgPw" type="password" placeholder="Passwort" autocomplete="current-password" required>
+      <div id="lgErr"></div>
+      <button class="primary" id="loginBtn" type="submit">Anmelden</button>
+    </form>
+  </section>
+  
   <!-- ============ PROFIL ============ -->
   <section id="profile" hidden>
     <div class="pf-inner">
@@ -369,8 +393,8 @@ body.ad-b .toast{bottom:calc(var(--safe-b) + 160px)}
    SUPABASE – hier später URL und Key eintragen
    (solange leer, speichert die App lokal im Browser)
    ========================================================= */
-const SUPABASE_URL      = "HIER_SUPABASE_URL_EINFUEGEN";
-const SUPABASE_ANON_KEY = "HIER_SUPABASE_ANON_KEY_EINFUEGEN";
+const SUPABASE_URL      = "https://ofosogeoxpxkkxqiwllq.supabase.co/rest/v1/";
+const SUPABASE_ANON_KEY = "sb_publishable_0TqQHWkQavL2qHSo5dcZQw_CRTNbUUR";
 
 
 /* =========================================================
@@ -1327,9 +1351,28 @@ function startRealtime(){
 function updFoot(){
   $('#pfFoot').innerHTML = syncState==='load' ? '<span class="loader"></span>' : `<span class="dot" style="background:${syncColor()}"></span>${syncText()}`;
 }
+function showLogin(){
+  return new Promise(resolve=>{
+    $('#lgC').innerHTML=PRINCESS; $('#lgA').innerHTML=LION;
+    $('#login').hidden=false;
+    $('#loginForm').onsubmit=async e=>{
+      e.preventDefault();
+      const btn=$('#loginBtn'); btn.disabled=true; btn.textContent='Einen Moment…'; $('#lgErr').textContent='';
+      const {error}=await sb.auth.signInWithPassword({ email:$('#lgMail').value.trim(), password:$('#lgPw').value });
+      btn.disabled=false; btn.textContent='Anmelden';
+      if(error){ $('#lgErr').textContent='Anmeldung fehlgeschlagen – E-Mail & Passwort prüfen.'; return; }
+      $('#login').hidden=true; resolve();
+    };
+  });
+}
 async function init(){
   bind();
   $('#modeBadge').hidden = !!sb;
+  if(sb){
+    let session=null;
+    try{ session=(await sb.auth.getSession()).data.session; }catch(e){ console.error(e); }
+    if(!session) await showLogin();
+  }
   const saved=localStorage.getItem('ub_me');
   if(saved && PEOPLE[saved]) pick(saved); else showProfile();
   let failed=false;
@@ -1343,6 +1386,7 @@ async function init(){
   if(me) refresh();
 }
 init();
+  
 </script>
 </body>
 </html>
