@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mybudget – Icon-Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#F6F3EE;color:#1E1C19;font-family:Inter,system-ui,sans-serif;padding:40px 20px;text-align:center}
+  h1{font-family:Fraunces,serif;font-weight:500;font-size:30px;margin-bottom:6px}
+  p{color:#968F84;font-size:14px;margin-bottom:30px}
+  .grid{display:flex;gap:30px;justify-content:center;flex-wrap:wrap}
+  .v{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .v img{width:180px;height:180px;border-radius:40px;box-shadow:0 20px 40px -22px rgba(60,40,20,.55)}
+  .v b{font-weight:500}
+  button{font:inherit;font-weight:600;background:#1E1C19;color:#fff;border:0;border-radius:14px;padding:12px 20px;cursor:pointer}
+</style>
+</head>
+<body>
+  <h1>mybudget Icon</h1>
+  <p>Variante wählen und herunterladen (am besten am Computer).<br>Es werden 3 Dateien gespeichert: icon-180.png, icon-192.png, icon-512.png</p>
+  <div class="grid" id="grid"></div>
+
+<script>
+/* Farben wie in der App – hier kannst du experimentieren */
+const VARIANTEN = [
+  { name:'Hell',   bg:'#F6F3EE', my:'#968F84', budget:'#1E1C19' },
+  { name:'Dunkel', bg:'#22352B', my:'#9FB3A5', budget:'#F3EEE4' }
+];
+const PUNKTE = ['#C97E8C', '#C98B47'];   // Chaymae, Ahmed
+
+function zeichne(v, size){
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+
+  x.fillStyle = v.bg;
+  x.fillRect(0, 0, size, size);
+
+  const fs = size * 0.205;
+  x.textBaseline = 'alphabetic';
+  x.font = `500 ${fs}px Fraunces`;          const w1 = x.measureText('my').width;
+  x.font = `italic 500 ${fs}px Fraunces`;   const w2 = x.measureText('budget').width;
+  const gap = fs * 0.04;
+  let sx = (size - (w1 + gap + w2)) / 2;
+  const y = size * 0.535;
+
+  x.font = `500 ${fs}px Fraunces`;          x.fillStyle = v.my;     x.fillText('my', sx, y);
+  x.font = `italic 500 ${fs}px Fraunces`;   x.fillStyle = v.budget; x.fillText('budget', sx + w1 + gap, y);
+
+  const r = size * 0.017, dy = y + fs * 0.62, abst = r * 3.4;
+  PUNKTE.forEach((farbe, i) => {
+    x.beginPath();
+    x.arc(size/2 + (i ? abst/2 : -abst/2), dy, r, 0, Math.PI*2);
+    x.fillStyle = farbe; x.fill();
+  });
+  return c;
+}
+
+function speichern(canvas, name){
+  canvas.toBlob(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }, 'image/png');
+}
+
+(async () => {
+  await document.fonts.load('500 100px Fraunces');
+  await document.fonts.load('italic 500 100px Fraunces');
+  const grid = document.getElementById('grid');
+  VARIANTEN.forEach(v => {
+    const d = document.createElement('div'); d.className = 'v';
+    const img = new Image(); img.src = zeichne(v, 512).toDataURL();
+    const t = document.createElement('b'); t.textContent = v.name;
+    const btn = document.createElement('button'); btn.textContent = 'Herunterladen';
+    btn.onclick = () => {
+      [180, 192, 512].forEach((s, i) => setTimeout(() => speichern(zeichne(v, s), `icon-${s}.png`), i * 400));
+    };
+    d.append(img, t, btn); grid.append(d);
+  });
+})();
+</script>
+</body>
+</html>
